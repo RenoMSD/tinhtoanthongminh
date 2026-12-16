@@ -1,0 +1,9 @@
+# Ghim đúng phiên bản đã huấn luyện model (scikit-learn/numpy ảnh hưởng tới việc tải .joblib)
+streamlit==1.51.0
+scikit-learn==1.7.2
+numpy==2.3.5
+pandas==2.3.3
+joblib==1.5.2
+plotly==6.3.0
+pillow==12.0.0
+opencv-python-headless==5.1.0.95

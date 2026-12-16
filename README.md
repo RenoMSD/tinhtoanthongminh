@@ -1,0 +1,55 @@
+# 🌸 Iris SVM — Nhận diện hoa Iris từ số đo
+
+Ứng dụng web của đề tài **"Support Vector Machines for Iris Dataset Classification"**.
+Người dùng gửi ảnh bông hoa (không bắt buộc) và nhập 4 số đo; mô hình SVM dự đoán loài
+*Iris setosa / versicolor / virginica*, giải thích kết quả và xuất phiếu nhận diện.
+
+## Tính năng
+1. **Ảnh hồ sơ mẫu**: tải ảnh, chụp camera, hoặc dùng ảnh mẫu. Tùy chọn *đo giúp từ ảnh*
+   (đài hoa + cánh hoa tách rời, đặt trên giấy trắng cạnh thẻ ATM/CCCD).
+2. **Nhập số đo** có hình hướng dẫn phân biệt đài hoa / cánh hoa, chọn đơn vị cm/mm.
+3. **Kiểm tra đầu vào**: phát hiện nhập đảo đài ↔ cánh (có nút đổi lại), nghi nhập mm, số đo ngoài khoảng Iris.
+4. **Kết quả**: loài + độ tin cậy, cảnh báo khi gần ranh giới hai loài.
+5. **Giải thích**: vị trí mẫu trên biên quyết định SVM (mặt phẳng cánh hoa / đài hoa) và 5 mẫu Fisher gần nhất.
+6. **Phiếu nhận diện** (HTML, in ra PDF) gồm ảnh + số đo + kết quả; lịch sử phiên xuất CSV.
+
+> Mô hình chỉ dùng 4 số đo; ảnh không tham gia dự đoán. Mô hình chỉ biết 3 loài Iris trên.
+
+## Mô hình
+- `Pipeline(StandardScaler → SVC(kernel="linear", C=100, probability=True))`
+- Huấn luyện trên 105 mẫu (70%, chia phân tầng, `random_state=42`) của bộ Iris — Fisher (1936), bản `sklearn.datasets.load_iris`.
+- File: `models/svm_iris_linear.joblib`. Nếu không tải được (khác phiên bản scikit-learn), app tự huấn luyện lại
+  với đúng cấu hình trên — kết quả giống hệt.
+
+## Chạy trên máy
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+## Đưa lên GitHub
+```bash
+git init
+git add .
+git commit -m "Iris SVM web app"
+git branch -M main
+git remote add origin https://github.com/<tai-khoan>/<ten-repo>.git
+git push -u origin main
+```
+
+## Deploy lên Streamlit Community Cloud (miễn phí)
+1. Vào https://share.streamlit.io, đăng nhập bằng GitHub.
+2. **Create app** → chọn repo, nhánh `main`, file chính `app.py`.
+3. **Advanced settings** → chọn **Python 3.13** (trùng phiên bản đã huấn luyện model).
+4. **Deploy**. Sau vài phút sẽ có đường link dạng `https://<ten-app>.streamlit.app`.
+
+## Cấu trúc
+```text
+iris_web_app/
+├── app.py                  # Toàn bộ ứng dụng (1 file)
+├── models/svm_iris_linear.joblib
+├── samples/                # Ảnh mẫu thử đo tự động
+├── requirements.txt        # Phiên bản thư viện đã ghim
+├── .streamlit/config.toml  # Giới hạn upload 10 MB, màu giao diện
+└── .gitignore
+```
