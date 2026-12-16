@@ -5,8 +5,7 @@ Người dùng gửi ảnh bông hoa (không bắt buộc) và nhập 4 số đo
 *Iris setosa / versicolor / virginica*, giải thích kết quả và xuất phiếu nhận diện.
 
 ## Tính năng
-1. **Ảnh hồ sơ mẫu**: tải ảnh lên hoặc dùng ảnh mẫu. Tùy chọn *đo giúp từ ảnh*
-   (đài hoa + cánh hoa tách rời, đặt trên giấy trắng cạnh thẻ ATM/CCCD).
+1. **Ảnh bông hoa** (không bắt buộc): tải ảnh lên để đặt cạnh ảnh thật tham chiếu và lưu vào phiếu.
 2. **Nhập số đo** có hình hướng dẫn phân biệt đài hoa / cánh hoa, chọn đơn vị cm/mm.
 3. **Kiểm tra đầu vào**: phát hiện nhập đảo đài ↔ cánh (có nút đổi lại), nghi nhập mm, số đo ngoài khoảng Iris.
 4. **Kết quả**: loài + độ tin cậy kèm **ảnh hoa thật** của loài để đối chiếu (thêm ảnh loài thứ 2 khi gần ranh giới).
@@ -62,11 +61,9 @@ iris_web_app/
 ├── index.html              # Chạy app.py trong trình duyệt (GitHub Pages)
 ├── models/svm_iris_linear.joblib
 ├── ref_images/             # Ảnh hoa thật 3 loài (Wikimedia Commons) để đối chiếu kết quả
-├── samples/                # Ảnh mẫu thử đo tự động
 ├── test_data/
 │   ├── bo_du_lieu_thu_iris.xlsx  # 12 mẫu: ảnh thật + 4 số đo + kết quả mong đợi; kịch bản kiểm thử; nguồn ảnh
-│   ├── anh_that/           # 12 ảnh hoa thật (Wikimedia Commons)
-│   └── anh_do_tu_dong/     # 12 ảnh vẽ cùng tên để thử 'Đo giúp từ ảnh'
+│   └── anh_that/           # 12 ảnh hoa thật (Wikimedia Commons)
 ├── requirements.txt        # Phiên bản thư viện đã ghim
 ├── .streamlit/config.toml  # Giới hạn upload 10 MB, màu giao diện
 └── .gitignore

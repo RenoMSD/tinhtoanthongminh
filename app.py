@@ -15,7 +15,6 @@ import warnings
 from datetime import datetime
 from pathlib import Path
 
-import cv2
 import joblib
 import numpy as np
 import pandas as pd
@@ -30,7 +29,6 @@ from sklearn.svm import SVC
 
 APP_DIR = Path(__file__).resolve().parent
 MODEL_PATH = APP_DIR / "models" / "svm_iris_linear.joblib"
-SAMPLE_DIR = APP_DIR / "samples"
 REF_DIR = APP_DIR / "ref_images"
 
 FEATURES = ["sepal length (cm)", "sepal width (cm)", "petal length (cm)", "petal width (cm)"]
@@ -54,7 +52,6 @@ SPECIES = [
          "[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:IMG_7911-Iris_virginica.jpg)"),
 ]
 LOW_CONFIDENCE = 0.70
-CARD_CM = (8.560, 5.398)  # thẻ ATM / CCCD chuẩn ISO ID-1
 
 st.set_page_config(page_title="Iris SVM", page_icon="🌸", layout="wide")
 
@@ -96,54 +93,6 @@ def valid_ranges() -> pd.DataFrame:
     d = load_data()[FEATURES]
     span = d.max() - d.min()
     return pd.DataFrame({"min": d.min() - 0.15 * span, "max": d.max() + 0.15 * span})
-
-
-# =====================================================================
-# Đo giúp từ ảnh (tùy chọn): giấy trắng + thẻ ATM + đài hoa/cánh hoa tách rời
-# =====================================================================
-@st.cache_data(show_spinner=False)
-def auto_measure(rgb: np.ndarray) -> tuple[list[float] | None, np.ndarray, str]:
-    h, w = rgb.shape[:2]
-    if max(h, w) > 1600:
-        s = 1600 / max(h, w)
-        rgb = cv2.resize(rgb, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
-        h, w = rgb.shape[:2]
-
-    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.int16)
-    dist = np.clip(np.maximum(255 - hsv[:, :, 2], hsv[:, :, 1]), 0, 255).astype(np.uint8)
-    _, mask = cv2.threshold(cv2.GaussianBlur(dist, (5, 5), 0), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, max(h, w) // 300 | 1),) * 2)
-    mask = cv2.morphologyEx(cv2.morphologyEx(mask, cv2.MORPH_OPEN, k), cv2.MORPH_CLOSE, k, iterations=2)
-
-    objs = []
-    for c in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
-        x, y, bw, bh = cv2.boundingRect(c)
-        area = cv2.contourArea(c)
-        if area < 0.0002 * h * w or x <= 1 or y <= 1 or x + bw >= w - 1 or y + bh >= h - 1:
-            continue
-        rect = cv2.minAreaRect(c)
-        L, W = max(rect[1]), min(rect[1])
-        objs.append(dict(box=cv2.boxPoints(rect).astype(np.int32), L=L, W=W, area=area,
-                         rectness=area / max(L * W, 1e-6), aspect=L / max(W, 1e-6)))
-
-    out = rgb.copy()
-    cards = [o for o in objs if o["rectness"] > 0.85 and abs(o["aspect"] - CARD_CM[0] / CARD_CM[1]) < 0.25]
-    if not cards:
-        return None, out, "Không tìm thấy thẻ ATM/CCCD trong ảnh."
-    card = max(cards, key=lambda o: o["area"])
-    ppc = (card["L"] / CARD_CM[0] + card["W"] / CARD_CM[1]) / 2
-    rest = sorted([o for o in objs if o is not card], key=lambda o: o["area"], reverse=True)[:2]
-    if len(rest) < 2:
-        return None, out, "Cần ít nhất 2 vật ngoài thẻ: 1 đài hoa và 1 cánh hoa."
-    sepal, petal = sorted(rest, key=lambda o: o["L"], reverse=True)  # đài hoa luôn dài hơn cánh hoa
-
-    for o, name, color in [(card, "The", (37, 99, 235)), (sepal, "Dai hoa", (22, 163, 74)),
-                           (petal, "Canh hoa", (219, 39, 119))]:
-        cv2.drawContours(out, [o["box"]], -1, color, 3)
-        label = name if o is card else f"{name} {o['L'] / ppc:.1f}x{o['W'] / ppc:.1f}cm"
-        cx, cy = o["box"].mean(axis=0).astype(int)
-        cv2.putText(out, label, (cx - 80, cy), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
-    return [sepal["L"] / ppc, sepal["W"] / ppc, petal["L"] / ppc, petal["W"] / ppc], out, f"Tỉ lệ {ppc:.1f} px/cm"
 
 
 # =====================================================================
@@ -301,7 +250,7 @@ h1{{font-size:22px;margin:0}}.muted{{color:#666;font-size:13px}}img{{max-width:1
 table{{border-collapse:collapse;width:100%;margin:8px 0}}td{{border:1px solid #ddd;padding:6px 10px}}
 .res{{border-left:6px solid {sp['color']};padding:10px 14px;background:#f6f6f6;margin:12px 0}}
 .res b{{color:{sp['color']};font-size:20px}}</style></head><body>
-<h1>🌸 Phiếu nhận diện hoa Iris</h1>
+<h1>Phiếu nhận diện hoa Iris</h1>
 <div class="muted">Thời gian: {datetime.now():%d/%m/%Y %H:%M} · Mô hình: SVM tuyến tính (C=100) trên dữ liệu Fisher (1936)</div>
 {img}
 <h3>Số đo</h3><table>{rows}</table>
@@ -319,29 +268,22 @@ table{{border-collapse:collapse;width:100%;margin:8px 0}}td{{border:1px solid #d
 model, model_source = load_model()
 
 with st.sidebar:
-    st.header("🌸 Iris SVM")
+    st.header("Iris SVM")
     st.write("Nhận diện 3 loài *Iris setosa, versicolor, virginica* từ 4 số đo đài hoa và cánh hoa.")
     st.caption(f"**Mô hình:** SVM tuyến tính, C=100 + chuẩn hóa StandardScaler  \n{model_source}")
     st.caption("**Dữ liệu huấn luyện:** 150 mẫu do E. Anderson đo, R. A. Fisher công bố năm 1936 "
                "(bản `sklearn.datasets.load_iris`).")
     st.divider()
-    st.caption("⚠️ Kết quả dựa hoàn toàn trên số đo bạn nhập. Ảnh chỉ để lưu hồ sơ và đối chiếu, "
+    st.caption("Kết quả dựa hoàn toàn trên số đo bạn nhập. Ảnh chỉ để lưu hồ sơ và đối chiếu, "
                "mô hình **không** nhìn ảnh. Mô hình chỉ biết 3 loài trên, không nhận diện hoa khác.")
 
 st.title("🌸 Nhận diện hoa Iris bằng SVM")
 
 # ---------- Bước 1: ảnh ----------
-st.subheader("① Ảnh mẫu hoa (không bắt buộc)")
-src = st.radio("Nguồn ảnh", ["Không dùng ảnh", "Tải ảnh lên", "Ảnh mẫu (thử đo tự động)"],
-               horizontal=True, label_visibility="collapsed")
-photo: bytes | None = None
-if src == "Tải ảnh lên":
-    up = st.file_uploader("Ảnh JPG/PNG/WEBP, tối đa 10 MB", type=["jpg", "jpeg", "png", "webp"])
-    photo = up.getvalue() if up else None
-elif src.startswith("Ảnh mẫu"):
-    samples = sorted(SAMPLE_DIR.glob("*.jpg"))
-    pick = st.selectbox("Chọn ảnh mẫu", samples, format_func=lambda p: p.name) if samples else None
-    photo = pick.read_bytes() if pick else None
+st.subheader("① Ảnh bông hoa (không bắt buộc)")
+up = st.file_uploader("Ảnh bông hoa của bạn (JPG/PNG/WEBP, tối đa 10 MB) — dùng để đối chiếu với ảnh thật và lưu vào phiếu",
+                      type=["jpg", "jpeg", "png", "webp"])
+photo: bytes | None = up.getvalue() if up else None
 
 if photo:
     try:
@@ -350,17 +292,7 @@ if photo:
         st.error("Không đọc được file ảnh.")
         photo, photo_rgb = None, None
 if photo:
-    c_img, c_auto = st.columns([1, 1])
-    c_img.image(photo_rgb, width="stretch", caption="Ảnh hồ sơ mẫu")
-    with c_auto:
-        with st.expander("📏 Đo giúp từ ảnh này (cần thẻ ATM/CCCD, đài và cánh hoa tách rời trên giấy trắng)"):
-            values, annotated, msg = auto_measure(photo_rgb)
-            st.image(annotated, width="stretch", caption=msg)
-            if values:
-                st.write(", ".join(f"{LABELS[t]}: **{v:.2f} cm**" for t, v in enumerate(values)))
-                st.button("Điền các số đo này vào bước ②", on_click=set_values_cm, args=(values,))
-            else:
-                st.info("Không đo tự động được ảnh này. Hãy đo bằng thước và nhập ở bước ②.")
+    st.columns(3)[0].image(photo_rgb, width="stretch", caption="Ảnh bạn gửi")
 
 # ---------- Bước 2: số đo ----------
 st.subheader("② Nhập 4 số đo")
@@ -397,24 +329,24 @@ notes: list[str] = []
 if x[0] < x[2]:
     notes.append("Đài hoa đang ngắn hơn cánh hoa — điều này không xảy ra ở cả 3 loài Iris. "
                  "Có thể bạn đã nhập đảo đài hoa và cánh hoa.")
-    st.warning("⚠️ " + notes[-1])
-    st.button("🔄 Đổi chỗ số đo đài hoa ↔ cánh hoa", on_click=swap_sepal_petal)
+    st.warning(notes[-1])
+    st.button("Đổi chỗ số đo đài hoa ↔ cánh hoa", on_click=swap_sepal_petal)
 if st.session_state.unit == "cm" and max(x) > 12:
     notes.append("Có số đo lớn hơn 12 cm — có thể bạn nhập theo mm. Hãy đổi đơn vị sang mm.")
-    st.warning("⚠️ " + notes[-1])
+    st.warning(notes[-1])
 rng = valid_ranges()
 outside = [LABELS[t] for t, f in enumerate(FEATURES) if not rng.loc[f, "min"] <= x[t] <= rng.loc[f, "max"]]
 if outside:
     notes.append(f"{', '.join(outside)} nằm ngoài khoảng của hoa Iris trong dữ liệu Fisher — "
                  "kết quả không đáng tin, mẫu có thể không phải 1 trong 3 loài này.")
-    st.error("⛔ " + notes[-1])
+    st.error(notes[-1])
 
 proba = model.predict_proba(pd.DataFrame([x], columns=FEATURES))[0]
 order = np.argsort(proba)[::-1]
 if proba[order[0]] < LOW_CONFIDENCE:
     notes.append(f"Độ tin cậy thấp: mẫu nằm gần ranh giới giữa {SPECIES[order[0]]['sci']} và "
                  f"{SPECIES[order[1]]['sci']}. Nên đo thêm 1–2 bông khác để đối chiếu.")
-    st.warning("⚠️ " + notes[-1])
+    st.warning(notes[-1])
 
 c_res, c_ref = st.columns([1, 1])
 with c_res:
@@ -454,20 +386,20 @@ with t3:
 st.subheader("④ Phiếu nhận diện & lịch sử")
 note = st.text_input("Ghi chú cho mẫu (địa điểm, ngày hái...)", "")
 c1, c2 = st.columns(2)
-c1.download_button("⬇️ Tải phiếu nhận diện (HTML, in ra PDF được)",
+c1.download_button("Tải phiếu nhận diện (HTML, in ra PDF được)",
                    report_html(x, proba, notes, photo, note).encode("utf-8"),
                    f"phieu_iris_{datetime.now():%Y%m%d_%H%M%S}.html", "text/html", width="stretch")
-if c2.button("💾 Thêm vào lịch sử phiên này", width="stretch"):
+if c2.button("Thêm vào lịch sử phiên này", width="stretch"):
     k = int(proba.argmax())
     st.session_state.history.append({
         "Thời gian": datetime.now().strftime("%H:%M:%S"), **{LABELS[t]: round(v, 2) for t, v in enumerate(x)},
-        "Kết quả": SPECIES[k]["sci"], "Độ tin cậy": f"{proba[k]:.1%}", "Có ảnh": "✓" if photo else "",
+        "Kết quả": SPECIES[k]["sci"], "Độ tin cậy": f"{proba[k]:.1%}", "Có ảnh": "Có" if photo else "",
         "Cảnh báo": len(notes), "Ghi chú": note,
     })
     st.toast("Đã thêm vào lịch sử")
 if st.session_state.history:
     hist = pd.DataFrame(st.session_state.history)
     st.dataframe(hist, width="stretch", hide_index=True)
-    st.download_button("⬇️ Tải lịch sử (CSV)", hist.to_csv(index=False).encode("utf-8-sig"),
+    st.download_button("Tải lịch sử (CSV)", hist.to_csv(index=False).encode("utf-8-sig"),
                        "lich_su_iris.csv", "text/csv")
     st.caption("Lịch sử chỉ lưu trong phiên trình duyệt này, không lưu lên máy chủ. Tải CSV để giữ lại.")
