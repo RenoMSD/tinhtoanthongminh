@@ -31,17 +31,27 @@ from sklearn.svm import SVC
 APP_DIR = Path(__file__).resolve().parent
 MODEL_PATH = APP_DIR / "models" / "svm_iris_linear.joblib"
 SAMPLE_DIR = APP_DIR / "samples"
+REF_DIR = APP_DIR / "ref_images"
 
 FEATURES = ["sepal length (cm)", "sepal width (cm)", "petal length (cm)", "petal width (cm)"]
 KEYS = ["sl", "sw", "pl", "pw"]
 LABELS = ["Dài đài hoa", "Rộng đài hoa", "Dài cánh hoa", "Rộng cánh hoa"]
+# Ảnh thật từ Wikimedia Commons (giấy phép tự do, ghi nguồn theo yêu cầu của giấy phép)
 SPECIES = [
     dict(sci="Iris setosa", vi="Diên vĩ Setosa", color="#2563EB",
-         desc="Cánh hoa (phần dựng đứng) rất nhỏ và hẹp; đài hoa ngắn nhưng rộng."),
+         desc="Cánh hoa (phần dựng đứng) rất nhỏ và hẹp; đài hoa ngắn nhưng rộng.",
+         photo="setosa.jpg", credit="Ảnh: Денис Анисимов (Denis Anisimov) · Public domain · "
+         "[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Irissetosa1.jpg)"),
     dict(sci="Iris versicolor", vi="Diên vĩ Versicolor", color="#16A34A",
-         desc="Kích thước trung bình; dễ nhầm với virginica khi số đo nằm gần ranh giới."),
+         desc="Kích thước trung bình; dễ nhầm với virginica khi số đo nằm gần ranh giới.",
+         photo="versicolor.jpg", credit="Ảnh: Danielle Langlois · "
+         "[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) · "
+         "[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Iris_versicolor_3.jpg)"),
     dict(sci="Iris virginica", vi="Diên vĩ Virginica", color="#DB2777",
-         desc="Cánh hoa dài và rộng nhất trong 3 loài."),
+         desc="Cánh hoa dài và rộng nhất trong 3 loài.",
+         photo="virginica.jpg", credit="Ảnh: C T Johansson · "
+         "[CC BY 3.0](https://creativecommons.org/licenses/by/3.0) · "
+         "[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:IMG_7911-Iris_virginica.jpg)"),
 ]
 LOW_CONFIDENCE = 0.70
 CARD_CM = (8.560, 5.398)  # thẻ ATM / CCCD chuẩn ISO ID-1
@@ -410,10 +420,22 @@ c_res, c_ref = st.columns([1, 1])
 with c_res:
     result_card(proba)
 with c_ref:
+    # Ảnh thật của loài dự đoán (và loài đứng thứ 2 khi độ tin cậy thấp) để người dùng tự đối chiếu
+    shown = [order[0], order[1]] if proba[order[0]] < LOW_CONFIDENCE else [order[0]]
     if photo:
-        st.image(photo_rgb, width="stretch", caption="Đối chiếu: ảnh bạn gửi — có giống mô tả loài bên trái không?")
-    else:
-        st.caption("Gửi ảnh ở bước ① để lưu cùng phiếu nhận diện và tự đối chiếu.")
+        shown = [None] + shown
+    cols = st.columns(len(shown))
+    for col, k in zip(cols, shown):
+        with col:
+            if k is None:
+                st.image(photo_rgb, width="stretch")
+                st.caption("**Ảnh bạn gửi**")
+            else:
+                st.image(str(REF_DIR / SPECIES[k]["photo"]), width="stretch")
+                st.caption(f"**{SPECIES[k]['sci']}** ({proba[k]:.0%}) — ảnh thật để đối chiếu  \n"
+                           f"{SPECIES[k]['credit']}")
+    if not photo:
+        st.caption("Gửi ảnh ở bước ① để đặt cạnh ảnh thật và lưu cùng phiếu nhận diện.")
 
 st.markdown("**Vì sao mô hình chọn loài này?**")
 t1, t2, t3 = st.tabs(["Mặt phẳng cánh hoa", "Mặt phẳng đài hoa", "Mẫu gần nhất trong dữ liệu"])

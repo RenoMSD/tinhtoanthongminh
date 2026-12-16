@@ -9,7 +9,7 @@ Người dùng gửi ảnh bông hoa (không bắt buộc) và nhập 4 số đo
    (đài hoa + cánh hoa tách rời, đặt trên giấy trắng cạnh thẻ ATM/CCCD).
 2. **Nhập số đo** có hình hướng dẫn phân biệt đài hoa / cánh hoa, chọn đơn vị cm/mm.
 3. **Kiểm tra đầu vào**: phát hiện nhập đảo đài ↔ cánh (có nút đổi lại), nghi nhập mm, số đo ngoài khoảng Iris.
-4. **Kết quả**: loài + độ tin cậy, cảnh báo khi gần ranh giới hai loài.
+4. **Kết quả**: loài + độ tin cậy kèm **ảnh hoa thật** của loài để đối chiếu (thêm ảnh loài thứ 2 khi gần ranh giới).
 5. **Giải thích**: vị trí mẫu trên biên quyết định SVM (mặt phẳng cánh hoa / đài hoa) và 5 mẫu Fisher gần nhất.
 6. **Phiếu nhận diện** (HTML, in ra PDF) gồm ảnh + số đo + kết quả; lịch sử phiên xuất CSV.
 
@@ -61,9 +61,19 @@ iris_web_app/
 ├── app.py                  # Toàn bộ ứng dụng (1 file)
 ├── index.html              # Chạy app.py trong trình duyệt (GitHub Pages)
 ├── models/svm_iris_linear.joblib
+├── ref_images/             # Ảnh hoa thật 3 loài (Wikimedia Commons) để đối chiếu kết quả
 ├── samples/                # Ảnh mẫu thử đo tự động
 ├── test_data/              # Bộ dữ liệu thử: 12 ảnh + bo_du_lieu_thu_iris.xlsx (thông số, kịch bản kiểm thử)
 ├── requirements.txt        # Phiên bản thư viện đã ghim
 ├── .streamlit/config.toml  # Giới hạn upload 10 MB, màu giao diện
 └── .gitignore
 ```
+
+## Nguồn ảnh hoa thật (`ref_images/`)
+| Loài | Tác giả | Giấy phép | Nguồn |
+|---|---|---|---|
+| *Iris setosa* | Денис Анисимов (Denis Anisimov) | Public domain | [Irissetosa1.jpg](https://commons.wikimedia.org/wiki/File:Irissetosa1.jpg) |
+| *Iris versicolor* | Danielle Langlois | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Iris_versicolor_3.jpg](https://commons.wikimedia.org/wiki/File:Iris_versicolor_3.jpg) |
+| *Iris virginica* | C T Johansson | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [IMG_7911-Iris_virginica.jpg](https://commons.wikimedia.org/wiki/File:IMG_7911-Iris_virginica.jpg) |
+
+Ảnh được thu nhỏ (960 px) và nén lại, không chỉnh sửa nội dung.
