@@ -37,6 +37,18 @@ git remote add origin https://github.com/<tai-khoan>/<ten-repo>.git
 git push -u origin main
 ```
 
+## Chạy trực tiếp trên GitHub Pages (không cần máy chủ)
+`index.html` dùng [stlite](https://github.com/whitphx/stlite) để chạy `app.py` ngay trong trình duyệt
+(Python biên dịch sang WebAssembly qua Pyodide). GitHub Pages chỉ cần phục vụ file tĩnh.
+
+1. Repo trên GitHub → **Settings → Pages**.
+2. **Source:** *Deploy from a branch* → Branch **`main`**, thư mục **`/ (root)`** → **Save**.
+3. Sau 1–2 phút, app chạy tại `https://<tai-khoan>.github.io/<ten-repo>/`.
+
+Lưu ý: lần mở đầu tiên mất khoảng 20–60 giây để tải Python và thư viện vào trình duyệt.
+Trong trình duyệt, scikit-learn khác phiên bản nên app tự huấn luyện lại model (kết quả giống hệt).
+Ảnh người dùng không rời khỏi máy họ vì mọi xử lý diễn ra trong trình duyệt.
+
 ## Deploy lên Streamlit Community Cloud (miễn phí)
 1. Vào https://share.streamlit.io, đăng nhập bằng GitHub.
 2. **Create app** → chọn repo, nhánh `main`, file chính `app.py`.
@@ -47,6 +59,7 @@ git push -u origin main
 ```text
 iris_web_app/
 ├── app.py                  # Toàn bộ ứng dụng (1 file)
+├── index.html              # Chạy app.py trong trình duyệt (GitHub Pages)
 ├── models/svm_iris_linear.joblib
 ├── samples/                # Ảnh mẫu thử đo tự động
 ├── requirements.txt        # Phiên bản thư viện đã ghim

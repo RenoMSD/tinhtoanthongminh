@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Iris SVM</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.12.3/build/stlite.css" />
+    <style>
+      #loading { font-family: sans-serif; text-align: center; margin-top: 18vh; color: #555; }
+      #loading b { color: #7c3aed; }
+    </style>
+  </head>
+  <body>
+    <!-- Chạy app.py hoàn toàn trong trình duyệt bằng stlite (Streamlit + Pyodide/WebAssembly).
+         Không cần máy chủ Python: GitHub Pages chỉ phục vụ các file tĩnh này. -->
+    <div id="root">
+      <div id="loading">
+        <p><b>🌸 Iris SVM</b></p>
+        <p>Đang tải Python và các thư viện vào trình duyệt…<br />Lần đầu mất khoảng 20–60 giây, các lần sau nhanh hơn.</p>
+      </div>
+    </div>
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.12.3/build/stlite.js";
+
+      mount(
+        {
+          requirements: ["scikit-learn", "pandas", "plotly", "pillow", "opencv-python", "joblib"],
+          entrypoint: "app.py",
+          files: {
+            "app.py": { url: "./app.py" },
+            "models/svm_iris_linear.joblib": { url: "./models/svm_iris_linear.joblib" },
+            "samples/mau_setosa.jpg": { url: "./samples/mau_setosa.jpg" },
+            "samples/mau_versicolor.jpg": { url: "./samples/mau_versicolor.jpg" },
+            "samples/mau_virginica.jpg": { url: "./samples/mau_virginica.jpg" },
+          },
+          streamlitConfig: {
+            "client.toolbarMode": "viewer",
+            "server.maxUploadSize": 10,
+            "theme.primaryColor": "#7c3aed",
+          },
+        },
+        document.getElementById("root"),
+      );
+    </script>
+  </body>
+</html>
