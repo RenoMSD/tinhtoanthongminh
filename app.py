@@ -109,7 +109,7 @@ def auto_measure(rgb: np.ndarray) -> tuple[list[float] | None, np.ndarray, str]:
     for c in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
         x, y, bw, bh = cv2.boundingRect(c)
         area = cv2.contourArea(c)
-        if area < 0.0008 * h * w or x <= 1 or y <= 1 or x + bw >= w - 1 or y + bh >= h - 1:
+        if area < 0.0002 * h * w or x <= 1 or y <= 1 or x + bw >= w - 1 or y + bh >= h - 1:
             continue
         rect = cv2.minAreaRect(c)
         L, W = max(rect[1]), min(rect[1])
@@ -322,15 +322,12 @@ st.title("🌸 Nhận diện hoa Iris bằng SVM")
 
 # ---------- Bước 1: ảnh ----------
 st.subheader("① Ảnh mẫu hoa (không bắt buộc)")
-src = st.radio("Nguồn ảnh", ["Không dùng ảnh", "Tải ảnh lên", "Chụp bằng camera", "Ảnh mẫu (thử đo tự động)"],
+src = st.radio("Nguồn ảnh", ["Không dùng ảnh", "Tải ảnh lên", "Ảnh mẫu (thử đo tự động)"],
                horizontal=True, label_visibility="collapsed")
 photo: bytes | None = None
 if src == "Tải ảnh lên":
     up = st.file_uploader("Ảnh JPG/PNG/WEBP, tối đa 10 MB", type=["jpg", "jpeg", "png", "webp"])
     photo = up.getvalue() if up else None
-elif src == "Chụp bằng camera":
-    shot = st.camera_input("Chụp bông hoa")
-    photo = shot.getvalue() if shot else None
 elif src.startswith("Ảnh mẫu"):
     samples = sorted(SAMPLE_DIR.glob("*.jpg"))
     pick = st.selectbox("Chọn ảnh mẫu", samples, format_func=lambda p: p.name) if samples else None
