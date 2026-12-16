@@ -63,7 +63,10 @@ iris_web_app/
 ├── models/svm_iris_linear.joblib
 ├── ref_images/             # Ảnh hoa thật 3 loài (Wikimedia Commons) để đối chiếu kết quả
 ├── samples/                # Ảnh mẫu thử đo tự động
-├── test_data/              # Bộ dữ liệu thử: 12 ảnh + bo_du_lieu_thu_iris.xlsx (thông số, kịch bản kiểm thử)
+├── test_data/
+│   ├── bo_du_lieu_thu_iris.xlsx  # 12 mẫu: ảnh thật + 4 số đo + kết quả mong đợi; kịch bản kiểm thử; nguồn ảnh
+│   ├── anh_that/           # 12 ảnh hoa thật (Wikimedia Commons)
+│   └── anh_do_tu_dong/     # 12 ảnh vẽ cùng tên để thử 'Đo giúp từ ảnh'
 ├── requirements.txt        # Phiên bản thư viện đã ghim
 ├── .streamlit/config.toml  # Giới hạn upload 10 MB, màu giao diện
 └── .gitignore
@@ -77,3 +80,8 @@ iris_web_app/
 | *Iris virginica* | C T Johansson | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [IMG_7911-Iris_virginica.jpg](https://commons.wikimedia.org/wiki/File:IMG_7911-Iris_virginica.jpg) |
 
 Ảnh được thu nhỏ (960 px) và nén lại, không chỉnh sửa nội dung.
+
+## Bộ dữ liệu thử (`test_data/`)
+Ảnh thật trong `anh_that/` lấy từ Wikimedia Commons; tác giả, giấy phép và link từng ảnh nằm ở sheet **Nguon anh**
+của `bo_du_lieu_thu_iris.xlsx`. Ảnh trên mạng không kèm số đo nên mỗi ảnh được ghép với số đo của một mẫu thật
+cùng loài trong bộ Fisher — không phải số đo của đúng bông hoa trong ảnh.
